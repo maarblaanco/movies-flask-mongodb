@@ -1,93 +1,93 @@
-# Películas: Flask + MongoDB + SPARQL
+# Movies: Flask + MongoDB + SPARQL
 
-Aplicación web de valoración de películas hecha con **Flask** y **MongoDB** (a través del ODM **MongoEngine**), que enriquece cada película con datos externos de **Wikidata** consultados por **SPARQL**. Proyecto de la asignatura de Bases de Datos No Relacionales (BDNR), Grado en Ingeniería de Sistemas de Datos, ETSIT-UPM.
+A movie rating web app built with **Flask** and **MongoDB** (through the **MongoEngine** ODM), which enriches each movie with external data from **Wikidata** queried via **SPARQL**. Project for the Non-Relational Databases course (BDNR), BSc in Data Science and Engineering, ETSIT-UPM.
 
-La app sigue el patrón **MVC**: modelos (MongoEngine), vistas (plantillas HTML con Bootstrap) y controladores (lógica y consultas).
+The app follows the **MVC** pattern: models (MongoEngine), views (HTML templates with Bootstrap) and controllers (logic and queries).
 
-## Qué hace
+## What it does
 
-- **Películas:** listado, filtrado por título, género o director, y ficha de detalle.
-- **Datos externos:** en la ficha se consulta Wikidata con SPARQL para mostrar país, presupuesto, recaudación, identificador de IMDb y distribuidora.
-- **Usuarios:** registro, inicio y cierre de sesión (contraseñas con hash de Werkzeug), consulta y edición del perfil.
-- **Reseñas:** comentarios con puntuación del 1 al 10, guardados como documentos embebidos dentro de cada película.
-- **Favoritos:** añadir y quitar películas de la lista de favoritas de un usuario.
-- **Generador de datos:** `generar_seeder.py` lanza una consulta SPARQL a Wikidata y genera películas nuevas (JSON para MongoDB y un fichero RDF en formato Turtle).
+- **Movies:** list, filtering by title, genre or director, and a detail page.
+- **External data:** the detail page queries Wikidata with SPARQL to show country, budget, box office, IMDb identifier and distributor.
+- **Users:** sign up, log in and log out (passwords hashed with Werkzeug), view and edit profile.
+- **Reviews:** comments with a 1–10 rating, stored as documents embedded in each movie.
+- **Favourites:** add and remove movies from a user's favourites list.
+- **Data generator:** `generar_seeder.py` runs a SPARQL query against Wikidata and generates new movies (JSON for MongoDB and an RDF file in Turtle format).
 
-## Modelo de datos
+## Data model
 
-Tres colecciones de documentos con diseño orientado a lectura:
+Three document collections, designed for reads:
 
-- `Movie`: datos de la película, actores y reseñas **embebidos**, para pintar la ficha sin hacer joins.
-- `User`: datos del usuario y su lista de películas favoritas.
-- `Review` (embebida en `Movie`): referencia al usuario y copia de su `username`, para no tener que consultar la colección de usuarios al mostrar cada reseña.
+- `Movie`: movie data, with actors and reviews **embedded**, so the detail page is rendered without joins.
+- `User`: user data and their list of favourite movies.
+- `Review` (embedded in `Movie`): a reference to the user plus a copy of their `username`, so the users collection does not need to be queried to display each review.
 
-## Estructura
+## Structure
 
 ```
 flaskr/
-├── run.py                  Arranque de la app y registro de rutas
-├── db.py                   Configuración de Flask y de la conexión a MongoDB
-├── models.py               Modelos MongoEngine (User, Movie, Actor, Review)
-├── controllers/            Lógica de negocio: CRUD y consultas
-├── routes/                 Endpoints (películas, usuarios, login)
-├── sparql.py               Cliente de consultas SPARQL a Wikidata
-├── generar_seeder.py       Generador de películas desde Wikidata
-├── seeders/                Datos iniciales (JSON) y notas de importación
-├── templates/ y static/    Vistas, estilos y recursos
+├── run.py                  App startup and route registration
+├── db.py                   Flask configuration and MongoDB connection
+├── models.py               MongoEngine models (User, Movie, Actor, Review)
+├── controllers/            Business logic: CRUD and queries
+├── routes/                 Endpoints (movies, users, login)
+├── sparql.py               SPARQL client for Wikidata
+├── generar_seeder.py       Movie generator from Wikidata
+├── seeders/                Initial data (JSON) and import notes
+├── templates/ and static/  Views, styles and assets
 └── requirements.txt
-movies.ttl                  Datos de películas en RDF (generados desde Wikidata)
+movies.ttl                  Movie data in RDF (generated from Wikidata)
 ```
 
-## Tecnologías
+## Technologies
 
 Python 3 · Flask · MongoEngine / Flask-MongoEngine · MongoDB · SPARQL (Wikidata) · rdflib · SPARQLWrapper · Bootstrap
 
-## Cómo ejecutarlo
+## How to run it
 
-Necesitas Python 3.10 o superior, MongoDB Community en local y conexión a internet (para las consultas a Wikidata). Todos los comandos se lanzan desde la raíz del repositorio.
+You need Python 3.10 or higher, MongoDB Community running locally and an internet connection (for the Wikidata queries). All commands are run from the repository root.
 
 ```bash
-# 1. Entorno virtual y dependencias
+# 1. Virtual environment and dependencies
 python -m venv venv
-source venv/bin/activate          # En Windows: .\venv\Scripts\activate
+source venv/bin/activate          # On Windows: .\venv\Scripts\activate
 pip install -r flaskr/requirements.txt
 
-# 2. Con MongoDB arrancado, importar los datos iniciales
+# 2. With MongoDB running, import the initial data
 mongoimport -d moviesbdnr -c user  --file ./flaskr/seeders/user.json  --jsonArray
 mongoimport -d moviesbdnr -c movie --file ./flaskr/seeders/movie.json --jsonArray
-# Opcional: películas generadas desde Wikidata
+# Optional: movies generated from Wikidata
 mongoimport -d moviesbdnr -c movie --file ./flaskr/seeders/extra_movies.json --jsonArray
 
-# 3. Arrancar la app
+# 3. Start the app
 flask --app ./flaskr/run.py run --debug
 ```
 
-Abre `http://localhost:5000`. Los usuarios de ejemplo son ficticios; para entrar puedes crear el tuyo desde la página de registro.
+Open `http://localhost:5000`. The sample users are fictional; to log in you can create your own from the sign-up page.
 
-Si necesitas otro puerto: `flask --app ./flaskr/run.py run --debug --port=5002`.
+If you need a different port: `flask --app ./flaskr/run.py run --debug --port=5002`.
 
-Para restablecer los datos, borra la base de datos `moviesbdnr` y repite el paso 2.
+To reset the data, drop the `moviesbdnr` database and repeat step 2.
 
-### Generar más películas
+### Generate more movies
 
 ```bash
 python flaskr/generar_seeder.py
 ```
 
-Escribe `flaskr/seeders/extra_movies.json` y `movies.ttl` con 5 películas de acción posteriores a 2015 consultadas en Wikidata.
+Writes `flaskr/seeders/extra_movies.json` and `movies.ttl` with 5 action movies released after 2015, queried from Wikidata.
 
-### Configuración
+### Configuration
 
-La clave secreta de Flask se lee de la variable de entorno `SECRET_KEY`. Si no existe, usa un valor de desarrollo, que no debe usarse en producción:
+Flask's secret key is read from the `SECRET_KEY` environment variable. If it is not set, a development value is used, which must not be used in production:
 
 ```bash
-export SECRET_KEY="una-clave-larga-y-aleatoria"
+export SECRET_KEY="a-long-random-key"
 ```
 
-## Posibles mejoras
+## Possible improvements
 
-- Tests propios con `pytest` y una base de datos de pruebas.
-- Leer también la configuración de MongoDB desde variables de entorno.
-- Desactivar el modo `DEBUG` fuera del desarrollo local.
-- Cachear las respuestas de Wikidata para acelerar la ficha de película.
-- Añadir paginación al listado de películas.
+- Own tests with `pytest` and a test database.
+- Also read the MongoDB configuration from environment variables.
+- Disable `DEBUG` mode outside local development.
+- Cache Wikidata responses to speed up the movie detail page.
+- Add pagination to the movie list.
